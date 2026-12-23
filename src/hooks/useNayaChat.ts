@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Message } from "@/components/ChatBox";
 import { useConversation } from "@elevenlabs/react";
 import { saveMessage, getHistory, clearHistory as dbClearHistory, getSessionId } from "@/lib/db";
+import { toast } from "@/hooks/use-toast";
 
 const AGENT_ID = import.meta.env.VITE_ELEVENLABS_AGENT_ID;
 
@@ -37,12 +38,27 @@ interface UseNayaChatReturn {
   messages: Message[];
   isLoading: boolean;
   isListening: boolean;
+  isSpeaking: boolean;
   sendMessage: (text: string) => Promise<string>;
   startConversation: () => Promise<void>;
   stopConversation: () => Promise<void>;
   clearMessages: () => void;
   setVoiceMuted: (muted: boolean) => void;
 }
+
+const fetchJsonWithTimeout = async (url: string, timeoutMs = 2500): Promise<any | null> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 export const useNayaChat = (): UseNayaChatReturn => {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -91,12 +107,15 @@ export const useNayaChat = (): UseNayaChatReturn => {
     onError: (error) => {
       console.error("ElevenLabs Error:", error);
       setIsLoading(false);
+      toast({
+        variant: "destructive",
+        title: "Koneksi Suara Gagal",
+        description: typeof error === "string" ? error : "Tidak dapat terhubung ke layanan suara AISA.",
+      });
     },
     onConnect: () => {
       setIsLoading(false);
-      if (isMutedRef.current) {
-        conversation.setVolume({ volume: 0 });
-      }
+      conversation.setVolume({ volume: isMutedRef.current ? 0 : 1 });
     },
     onDisconnect: () => {
       setIsLoading(false);
@@ -132,41 +151,63 @@ export const useNayaChat = (): UseNayaChatReturn => {
   );
 
   const startConversation = useCallback(async () => {
-    if (!AGENT_ID) {
-      console.error("ElevenLabs Agent ID missing");
-      return;
-    }
     setIsLoading(true);
     try {
-      let liveHpiContext = "";
-      try {
-        const ctxRes = await fetch("/api/hpi-context");
-        if (ctxRes.ok) {
-          const ctxData = await ctxRes.json();
-          if (typeof ctxData?.knowledge === "string") {
-            liveHpiContext = `\n\n---\n${ctxData.knowledge}`;
-          }
-        }
-      } catch {
-        // Fallback to base prompt if live context endpoint is unavailable
+      // Request microphone permission immediately while inside user click gesture
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
       }
 
-      await conversation.startSession({
-        agentId: AGENT_ID,
-        // @ts-expect-error - ElevenLabs options type mismatch
-        options: {
-          overrides: {
-            agent: {
-              prompt: {
-                prompt: `${SIDOARJO_TOURISM_PROMPT}${liveHpiContext}`,
-              },
-            },
+      const [signedData, hpiData] = await Promise.all([
+        fetchJsonWithTimeout("/api/elevenlabs-signed-url", 2500),
+        fetchJsonWithTimeout("/api/hpi-context", 2500),
+      ]);
+
+      const signedUrl: string | null = signedData?.signedUrl || null;
+      if (!signedUrl && !AGENT_ID) {
+        throw new Error("ElevenLabs Agent ID belum dikonfigurasi.");
+      }
+
+      const liveHpiContext =
+        typeof hpiData?.knowledge === "string"
+          ? `\n\n---\n${hpiData.knowledge.slice(0, 6000)}`
+          : "";
+
+      const overrides = {
+        agent: {
+          prompt: {
+            prompt: `${SIDOARJO_TOURISM_PROMPT}${liveHpiContext}`,
           },
         },
-      });
-    } catch (error) {
+      };
+
+      const baseConfig = signedUrl
+        ? { signedUrl, connectionType: "websocket" as const }
+        : { agentId: AGENT_ID, connectionType: "websocket" as const };
+
+      try {
+        await conversation.startSession({
+          ...baseConfig,
+          overrides,
+        });
+      } catch (overrideError) {
+        // Some ElevenLabs agents disable prompt overrides in dashboard; retry without overrides
+        console.warn("Retrying ElevenLabs session without prompt override:", overrideError);
+        await conversation.startSession(baseConfig);
+      }
+    } catch (error: any) {
       console.error("Failed to start ElevenLabs session:", error);
       setIsLoading(false);
+      const isPermissionDenied =
+        error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError";
+      toast({
+        variant: "destructive",
+        title: isPermissionDenied ? "Izin Mikrofon Ditolak" : "Gagal Mengaktifkan Suara",
+        description: isPermissionDenied
+          ? "Mohon izinkan akses mikrofon di browser Anda lalu coba lagi."
+          : error?.message || "Periksa koneksi internet atau konfigurasi agen suara.",
+      });
     }
   }, [conversation]);
 
@@ -235,8 +276,8 @@ export const useNayaChat = (): UseNayaChatReturn => {
       let displayedLength = 0;
       let streamDone = false;
 
-      // Natural brief pause before starting to type
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      // Short natural pause before typing starts
+      await new Promise((resolve) => setTimeout(resolve, 120));
 
       const typingFinished = new Promise<void>((resolve) => {
         if (typingTimerRef.current) {
@@ -246,8 +287,8 @@ export const useNayaChat = (): UseNayaChatReturn => {
         typingTimerRef.current = setInterval(() => {
           if (displayedLength < fullContent.length) {
             const remaining = fullContent.length - displayedLength;
-            // Adaptive step: natural 2-3 chars, slightly faster if a large backlog builds up
-            const step = remaining > 180 ? 5 : remaining > 80 ? 3 : 2;
+            // Snappy human-like pacing (~180-350 chars/sec) so long answers stay smooth
+            const step = remaining > 240 ? 14 : remaining > 100 ? 9 : 6;
             displayedLength = Math.min(displayedLength + step, fullContent.length);
             const visibleText = fullContent.slice(0, displayedLength);
 
@@ -263,7 +304,7 @@ export const useNayaChat = (): UseNayaChatReturn => {
             }
             resolve();
           }
-        }, 28);
+        }, 35);
       });
 
       while (true) {
@@ -282,6 +323,10 @@ export const useNayaChat = (): UseNayaChatReturn => {
       return fullContent;
     } catch (error: any) {
       console.error("Chat Error:", error);
+      if (typingTimerRef.current) {
+        clearInterval(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
       const errorMessage: Message = {
         id: `error-${Date.now()}`,
         role: "assistant",
@@ -311,6 +356,7 @@ export const useNayaChat = (): UseNayaChatReturn => {
     messages,
     isLoading: isLoading || conversation.status === "connecting",
     isListening: conversation.status === "connected",
+    isSpeaking: conversation.isSpeaking,
     sendMessage,
     startConversation,
     stopConversation,

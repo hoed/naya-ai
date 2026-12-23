@@ -60,9 +60,9 @@ const VoiceControl = ({
   };
 
   return (
-    <div className="w-full space-y-3">
+    <div className="w-full space-y-2 sm:space-y-3">
       {/* Voice toggle */}
-      <div className="flex justify-center">
+      <div className="hidden sm:flex justify-center">
         <Button
           type="button"
           variant="ghost"

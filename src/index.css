@@ -138,13 +138,13 @@
 
   /* Chat bubbles */
   .chat-bubble-user {
-    @apply rounded-2xl rounded-br-md px-4 py-3 max-w-[80%];
+    @apply rounded-2xl rounded-br-md px-3.5 py-2.5 sm:px-4 sm:py-3 max-w-[88%] sm:max-w-[80%];
     background: linear-gradient(135deg, hsl(var(--naya-bubble-user)) 0%, hsl(var(--naya-gradient-end)) 100%);
     color: hsl(var(--primary-foreground));
   }
 
   .chat-bubble-ai {
-    @apply rounded-2xl rounded-bl-md px-4 py-3 max-w-[80%];
+    @apply rounded-2xl rounded-bl-md px-3.5 py-2.5 sm:px-4 sm:py-3 max-w-[88%] sm:max-w-[80%];
     background: hsl(var(--naya-bubble-ai));
     color: hsl(var(--foreground));
   }

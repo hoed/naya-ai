@@ -2,15 +2,10 @@ import React from "react";
 
 const SAFE_URL_REGEX = /^https?:\/\//i;
 
-// Matches:
-// 1. Markdown link: [label](https://...)
-// 2. Bold+Italic: ***text***
-// 3. Bold: **text**
-// 4. Italic: *text* (not preceded/followed by *)
-// 5. Inline code: `code`
-// 6. Bare URL: https://... or http://...
-const INLINE_TOKEN_REGEX =
-  /(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`|(https?:\/\/[^\s<>"')]+))/g;
+// Source string used to instantiate a fresh RegExp per renderInline call
+// (reusing a single global /g RegExp recursively resets lastIndex and causes an infinite loop)
+const INLINE_TOKEN_SOURCE =
+  "(\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)|\\*\\*\\*([^*]+)\\*\\*\\*|\\*\\*([^*]+)\\*\\*|\\*([^*\\n]+)\\*|`([^`\\n]+)`|(https?:\\/\\/[^\\s<>\"')]+))";
 
 const stripTrailingPunctuation = (url: string): { cleanUrl: string; trailing: string } => {
   const match = url.match(/^(.*?)([.,;:!?]+)$/);
@@ -18,15 +13,16 @@ const stripTrailingPunctuation = (url: string): { cleanUrl: string; trailing: st
   return { cleanUrl: match[1], trailing: match[2] };
 };
 
-const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
+const renderInline = (text: string, keyPrefix: string, depth = 0): React.ReactNode[] => {
+  if (depth > 3) return [text];
+
+  const regex = new RegExp(INLINE_TOKEN_SOURCE, "g");
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let tokenIdx = 0;
 
-  INLINE_TOKEN_REGEX.lastIndex = 0;
-
-  while ((match = INLINE_TOKEN_REGEX.exec(text)) !== null) {
+  while ((match = regex.exec(text)) !== null) {
     if (match.index > lastIndex) {
       nodes.push(text.slice(lastIndex, match.index));
     }
@@ -55,21 +51,21 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
       // ***bold italic***
       nodes.push(
         <strong key={key} className="font-bold">
-          <em className="italic">{renderInline(match[4], `${key}-bi`)}</em>
+          <em className="italic">{renderInline(match[4], `${key}-bi`, depth + 1)}</em>
         </strong>
       );
     } else if (match[5]) {
       // **bold**
       nodes.push(
         <strong key={key} className="font-bold">
-          {renderInline(match[5], `${key}-b`)}
+          {renderInline(match[5], `${key}-b`, depth + 1)}
         </strong>
       );
     } else if (match[6]) {
       // *italic*
       nodes.push(
         <em key={key} className="italic">
-          {renderInline(match[6], `${key}-i`)}
+          {renderInline(match[6], `${key}-i`, depth + 1)}
         </em>
       );
     } else if (match[7]) {
@@ -100,7 +96,7 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
       );
     }
 
-    lastIndex = INLINE_TOKEN_REGEX.lastIndex;
+    lastIndex = regex.lastIndex;
   }
 
   if (lastIndex < text.length) {
@@ -110,7 +106,7 @@ const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
   return nodes;
 };
 
-export const FormattedMessageContent: React.FC<{ content: string }> = ({ content }) => {
+export const FormattedMessageContent: React.FC<{ content: string }> = React.memo(({ content }) => {
   const lines = content.split("\n");
 
   return (
@@ -118,7 +114,7 @@ export const FormattedMessageContent: React.FC<{ content: string }> = ({ content
       {lines.map((line, index) => {
         const trimmed = line.trim();
         if (!trimmed) {
-          return <div key={`line-${index}`} className="h-2" />;
+          return <div key={`line-${index}`} className="h-1.5" />;
         }
 
         // Heading ### or ## or #
@@ -155,4 +151,6 @@ export const FormattedMessageContent: React.FC<{ content: string }> = ({ content
       })}
     </div>
   );
-};
+});
+
+FormattedMessageContent.displayName = "FormattedMessageContent";

@@ -37,7 +37,7 @@ const NayaAvatar = ({ state }: NayaAvatarProps) => {
 
       {/* Avatar Container */}
       <div
-        className={`relative z-10 h-64 w-64 md:h-80 md:w-80 overflow-hidden rounded-full border-4 transition-all duration-700 ease-in-out ${getStateClass()}`}
+        className={`relative z-10 h-24 w-24 sm:h-36 sm:w-36 md:h-72 md:w-72 lg:h-80 lg:w-80 overflow-hidden rounded-full border-2 sm:border-4 transition-all duration-700 ease-in-out ${getStateClass()}`}
       >
         <img
           src="/images/aisa_avatar.png"
@@ -52,8 +52,8 @@ const NayaAvatar = ({ state }: NayaAvatarProps) => {
       </div>
 
       {/* Elegant Status indicator */}
-      <div className="mt-8 flex flex-col items-center gap-2">
-        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 backdrop-blur-md border border-white/10 shadow-sm">
+      <div className="mt-2 sm:mt-4 md:mt-8 flex flex-col items-center gap-1 md:gap-2">
+        <div className="flex items-center gap-2 px-3 py-1 md:px-4 md:py-1.5 rounded-full bg-white/5 backdrop-blur-md border border-white/10 shadow-sm">
           <div
             className={`h-2 w-2 rounded-full transition-all duration-500 ${state === "listening"
                 ? "bg-accent shadow-[0_0_10px_rgba(234,88,12,0.8)]"
@@ -62,14 +62,14 @@ const NayaAvatar = ({ state }: NayaAvatarProps) => {
                   : "bg-white/40"
               }`}
           />
-          <span className="text-xs font-medium tracking-widest uppercase text-foreground/80">
+          <span className="text-[10px] md:text-xs font-medium tracking-widest uppercase text-foreground/80">
             {state === "idle" && "Standby"}
             {state === "listening" && "Listening"}
             {state === "talking" && "Speaking"}
           </span>
         </div>
 
-        <p className="text-sm text-muted-foreground italic transition-all duration-500 animate-in fade-in slide-in-from-bottom-2">
+        <p className="hidden md:block text-sm text-muted-foreground italic transition-all duration-500 animate-in fade-in slide-in-from-bottom-2">
           {state === "idle" && "Bagaimana saya bisa membantu hari ini?"}
           {state === "listening" && "Saya mendengarkan Anda..."}
           {state === "talking" && "Sidoarjo memiliki banyak pesona..."}

@@ -18,7 +18,7 @@ const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ behavior: "auto" });
   }, [messages, isLoading]);
 
   const formatTime = (date: Date) => {
