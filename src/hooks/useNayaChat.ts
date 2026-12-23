@@ -49,6 +49,15 @@ export const useNayaChat = (): UseNayaChatReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const messagesRef = useRef<Message[]>([]);
   const isMutedRef = useRef(false);
+  const typingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) {
+        clearInterval(typingTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -222,23 +231,55 @@ export const useNayaChat = (): UseNayaChatReturn => {
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let assistantContent = "";
+      let fullContent = "";
+      let displayedLength = 0;
+      let streamDone = false;
+
+      // Natural brief pause before starting to type
+      await new Promise((resolve) => setTimeout(resolve, 350));
+
+      const typingFinished = new Promise<void>((resolve) => {
+        if (typingTimerRef.current) {
+          clearInterval(typingTimerRef.current);
+        }
+
+        typingTimerRef.current = setInterval(() => {
+          if (displayedLength < fullContent.length) {
+            const remaining = fullContent.length - displayedLength;
+            // Adaptive step: natural 2-3 chars, slightly faster if a large backlog builds up
+            const step = remaining > 180 ? 5 : remaining > 80 ? 3 : 2;
+            displayedLength = Math.min(displayedLength + step, fullContent.length);
+            const visibleText = fullContent.slice(0, displayedLength);
+
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, content: visibleText } : m
+              )
+            );
+          } else if (streamDone) {
+            if (typingTimerRef.current) {
+              clearInterval(typingTimerRef.current);
+              typingTimerRef.current = null;
+            }
+            resolve();
+          }
+        }, 28);
+      });
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          streamDone = true;
+          break;
+        }
         const chunkText = decoder.decode(value, { stream: true });
         if (chunkText) {
-          assistantContent += chunkText;
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId ? { ...m, content: assistantContent } : m
-            )
-          );
+          fullContent += chunkText;
         }
       }
 
-      return assistantContent;
+      await typingFinished;
+      return fullContent;
     } catch (error: any) {
       console.error("Chat Error:", error);
       const errorMessage: Message = {
@@ -258,6 +299,10 @@ export const useNayaChat = (): UseNayaChatReturn => {
   }, []);
 
   const clearMessages = useCallback(() => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
     setMessages([]);
     dbClearHistory();
   }, []);

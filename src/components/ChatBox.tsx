@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { FormattedMessageContent } from "@/lib/formatMessage";
 
 export interface Message {
   id: string;
@@ -56,7 +57,11 @@ const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
           </div>
         )}
 
-        {messages.map((message, index) => (
+        {messages.map((message, index) => {
+          if (message.role === "assistant" && !message.content) {
+            return null;
+          }
+          return (
           <div
             key={message.id}
             className={`flex animate-slide-up ${
@@ -70,9 +75,7 @@ const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
                   message.role === "user" ? "chat-bubble-user" : "chat-bubble-ai"
                 }
               >
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {message.content}
-                </p>
+                <FormattedMessageContent content={message.content} />
               </div>
               <span
                 className={`text-xs text-muted-foreground/60 ${
@@ -83,7 +86,8 @@ const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
               </span>
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {isLoading && (
           <div className="flex justify-start animate-fade-in">
