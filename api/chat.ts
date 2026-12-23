@@ -58,10 +58,21 @@ export default async function handler(req: any, res: any) {
   );
 
   try {
-    const [liveHpiKnowledge, directUrlContext] = await Promise.all([
+    // Always fetch live HPI site, any direct URLs in the message, AND actively crawl internet search results
+    const [liveHpiKnowledge, directUrlContext, crawledWeb] = await Promise.all([
       getHpiWebsiteKnowledge(),
       crawlUrlsInText(message),
+      searchAndCrawlWeb(message),
     ]);
+
+    const combinedWebContext = [directUrlContext, crawledWeb.contextText]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const systemInstruction = buildSystemPrompt(
+      liveHpiKnowledge,
+      combinedWebContext
+    );
 
     const genAI = new GoogleGenerativeAI(apiKey);
     const sanitizedHistory = Array.isArray(history)
@@ -81,31 +92,24 @@ export default async function handler(req: any, res: any) {
       : [];
 
     let result: any;
-    let fallbackSources: Array<{ title: string; url: string }> = [];
 
-    // Primary: Gemini 2.5 Flash with native Google Search Grounding + direct URL crawling
+    // Combine our actively crawled pages with Gemini's native Google Search Grounding
     try {
       const groundedModel = genAI.getGenerativeModel({
         model: "gemini-2.5-flash",
-        systemInstruction: buildSystemPrompt(liveHpiKnowledge, directUrlContext),
+        systemInstruction,
         tools: [{ googleSearch: {} }] as any,
       });
       const chat = groundedModel.startChat({ history: sanitizedHistory });
       result = await chat.sendMessageStream(message);
     } catch (groundingError) {
       console.warn(
-        "Google Search grounding unavailable, falling back to live web crawler:",
+        "Google Search grounding unavailable, using crawled web context:",
         groundingError
       );
-      const crawled = await searchAndCrawlWeb(message);
-      fallbackSources = crawled.sources;
-      const combinedWebContext = [directUrlContext, crawled.contextText]
-        .filter(Boolean)
-        .join("\n\n");
-
       const standardModel = genAI.getGenerativeModel({
         model: "gemini-2.5-flash",
-        systemInstruction: buildSystemPrompt(liveHpiKnowledge, combinedWebContext),
+        systemInstruction,
       });
       const chat = standardModel.startChat({ history: sanitizedHistory });
       result = await chat.sendMessageStream(message);
@@ -123,14 +127,22 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    // Append verified web sources if returned by search/crawler and not already cited
+    // Merge verified sources from Gemini Grounding + our live web crawler
     try {
       const finalResponse = await result.response;
       const groundingSources = extractGroundingSources(finalResponse);
-      const sources = groundingSources.length > 0 ? groundingSources : fallbackSources;
-      const missingSources = sources.filter(
-        (s) => !assistantContent.includes(s.url)
-      );
+      const mergedMap = new Map<string, { title: string; url: string }>();
+
+      for (const s of [...groundingSources, ...crawledWeb.sources]) {
+        const key = s.url.replace(/\/$/, "");
+        if (!mergedMap.has(key)) {
+          mergedMap.set(key, s);
+        }
+      }
+
+      const missingSources = Array.from(mergedMap.values())
+        .filter((s) => !assistantContent.includes(s.url))
+        .slice(0, 4);
 
       if (missingSources.length > 0) {
         const sourceBlock =

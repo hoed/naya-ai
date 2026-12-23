@@ -1,5 +1,13 @@
-const CRAWL_TIMEOUT_MS = 4500;
-const MAX_PAGE_CHARS = 3500;
+const CRAWL_TIMEOUT_MS = 6500;
+const MAX_PAGE_CHARS = 3800;
+
+const GREETING_REGEX =
+  /^(halo|hai|hi|hello|hey|p|tes|test|selamat\s+(pagi|siang|sore|malam)|assalamualaikum|terima\s*kasih|makasih|thanks|ok|oke|siap)[!.,?\s]*$/i;
+
+export const isSimpleGreeting = (text: string): boolean => {
+  const trimmed = text.trim();
+  return trimmed.length < 30 && GREETING_REGEX.test(trimmed);
+};
 
 const isSafePublicUrl = (rawUrl: string): boolean => {
   try {
@@ -28,17 +36,30 @@ const isSafePublicUrl = (rawUrl: string): boolean => {
   }
 };
 
+const decodeXmlEntities = (str: string): string =>
+  str
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 const htmlToPlainText = (html: string): { title: string; text: string } => {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const title = titleMatch
-    ? titleMatch[1].replace(/\s+/g, " ").trim()
-    : "";
+  const title = titleMatch ? decodeXmlEntities(titleMatch[1]) : "";
 
   const text = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
     .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
     .replace(/<\/(p|div|li|h1|h2|h3|h4|h5|h6|tr|section|article|br)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
@@ -54,7 +75,9 @@ const htmlToPlainText = (html: string): { title: string; text: string } => {
   return { title, text };
 };
 
-export const crawlUrl = async (url: string): Promise<{ url: string; title: string; content: string } | null> => {
+export const crawlUrl = async (
+  url: string
+): Promise<{ url: string; title: string; content: string } | null> => {
   if (!isSafePublicUrl(url)) return null;
 
   const controller = new AbortController();
@@ -64,8 +87,10 @@ export const crawlUrl = async (url: string): Promise<{ url: string; title: strin
       signal: controller.signal,
       redirect: "follow",
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; AISA-Tourism-Crawler/1.0)",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,text/plain",
+        "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
       },
     });
     if (!res.ok) return null;
@@ -79,9 +104,9 @@ export const crawlUrl = async (url: string): Promise<{ url: string; title: strin
       ? htmlToPlainText(raw)
       : { title: "", text: raw.trim() };
 
-    if (!text) return null;
+    if (!text || text.length < 40) return null;
     return {
-      url,
+      url: res.url || url,
       title: title || url,
       content: text.slice(0, MAX_PAGE_CHARS),
     };
@@ -124,16 +149,62 @@ interface SearchResultItem {
   snippet: string;
 }
 
-const searchDuckDuckGo = async (query: string): Promise<SearchResultItem[]> => {
+const searchBingRss = async (query: string): Promise<SearchResultItem[]> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CRAWL_TIMEOUT_MS);
   try {
     const res = await fetch(
-      `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`,
+      `https://www.bing.com/search?format=rss&cc=id&setlang=id&q=${encodeURIComponent(query)}`,
       {
         signal: controller.signal,
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; AISA-Tourism-Crawler/1.0)",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "application/rss+xml,application/xml,text/xml",
+        },
+      }
+    );
+    if (!res.ok) return [];
+    const xml = await res.text();
+
+    const items: SearchResultItem[] = [];
+    const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+    let match: RegExpExecArray | null;
+
+    while ((match = itemRegex.exec(xml)) !== null && items.length < 4) {
+      const block = match[1];
+      const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
+      const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
+      const descMatch = block.match(/<description>([\s\S]*?)<\/description>/i);
+
+      const url = linkMatch ? decodeXmlEntities(linkMatch[1]) : "";
+      const title = titleMatch ? decodeXmlEntities(titleMatch[1]) : "";
+      const snippet = descMatch ? decodeXmlEntities(descMatch[1]) : "";
+
+      if (isSafePublicUrl(url) && title) {
+        items.push({ title, url, snippet });
+      }
+    }
+
+    return items;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const searchDuckDuckGoLite = async (query: string): Promise<SearchResultItem[]> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CRAWL_TIMEOUT_MS);
+  try {
+    const res = await fetch(
+      `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`,
+      {
+        signal: controller.signal,
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
           Accept: "text/html",
         },
       }
@@ -142,7 +213,7 @@ const searchDuckDuckGo = async (query: string): Promise<SearchResultItem[]> => {
     const html = await res.text();
 
     const items: SearchResultItem[] = [];
-    const linkRegex = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const linkRegex = /<a[^>]*class=['"]result-link['"][^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>/gi;
     let match: RegExpExecArray | null;
 
     while ((match = linkRegex.exec(html)) !== null && items.length < 3) {
@@ -151,7 +222,7 @@ const searchDuckDuckGo = async (query: string): Promise<SearchResultItem[]> => {
       if (uddgMatch?.[1]) {
         href = decodeURIComponent(uddgMatch[1]);
       }
-      const title = match[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+      const title = decodeXmlEntities(match[2]);
       if (isSafePublicUrl(href) && title) {
         items.push({ title, url: href, snippet: "" });
       }
@@ -165,37 +236,96 @@ const searchDuckDuckGo = async (query: string): Promise<SearchResultItem[]> => {
   }
 };
 
+const searchWikipediaId = async (query: string): Promise<SearchResultItem[]> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(
+      `https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&srlimit=2`,
+      {
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "AISA-HPI-Sidoarjo-Bot/1.0 (https://www.hpisidoarjo.web.id)",
+        },
+      }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const results = data?.query?.search || [];
+    return results.map((r: any) => ({
+      title: `${r.title} - Wikipedia`,
+      url: `https://id.wikipedia.org/wiki/${encodeURIComponent(String(r.title).replace(/ /g, "_"))}`,
+      snippet: decodeXmlEntities(String(r.snippet || "")),
+    }));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export const searchAndCrawlWeb = async (
   query: string
 ): Promise<{ contextText: string; sources: Array<{ title: string; url: string }> }> => {
-  const searchResults = await searchDuckDuckGo(query);
-  if (searchResults.length === 0) {
+  if (isSimpleGreeting(query)) {
     return { contextText: "", sources: [] };
   }
 
-  const crawled = await Promise.allSettled(
-    searchResults.slice(0, 2).map((item) => crawlUrl(item.url))
+  // Run multi-source web search in parallel
+  const [bingRes, ddgRes, wikiRes] = await Promise.allSettled([
+    searchBingRss(query),
+    searchDuckDuckGoLite(query),
+    searchWikipediaId(query),
+  ]);
+
+  const combined: SearchResultItem[] = [];
+  const seenUrls = new Set<string>();
+
+  const pushUnique = (items: SearchResultItem[]) => {
+    for (const item of items) {
+      const normalized = item.url.replace(/\/$/, "");
+      if (!seenUrls.has(normalized)) {
+        seenUrls.add(normalized);
+        combined.push(item);
+      }
+    }
+  };
+
+  if (bingRes.status === "fulfilled") pushUnique(bingRes.value);
+  if (ddgRes.status === "fulfilled") pushUnique(ddgRes.value);
+  if (wikiRes.status === "fulfilled") pushUnique(wikiRes.value);
+
+  const topItems = combined.slice(0, 4);
+  if (topItems.length === 0) {
+    return { contextText: "", sources: [] };
+  }
+
+  // Actively crawl top 3 result pages in parallel for full content
+  const crawledPages = await Promise.allSettled(
+    topItems.slice(0, 3).map((item) => crawlUrl(item.url))
   );
 
   const sections: string[] = [];
   const sources: Array<{ title: string; url: string }> = [];
 
-  for (let i = 0; i < searchResults.length; i++) {
-    const item = searchResults[i];
-    const pageResult = i < crawled.length ? crawled[i] : null;
+  for (let i = 0; i < topItems.length; i++) {
+    const item = topItems[i];
+    const pageResult = i < crawledPages.length ? crawledPages[i] : null;
     if (pageResult && pageResult.status === "fulfilled" && pageResult.value) {
       sources.push({ title: pageResult.value.title, url: pageResult.value.url });
       sections.push(
         `=== HASIL CRAWLING INTERNET: ${pageResult.value.title} (${pageResult.value.url}) ===\n${pageResult.value.content}`
       );
-    } else {
+    } else if (item.snippet) {
       sources.push({ title: item.title, url: item.url });
-      sections.push(`=== REFERENSI INTERNET: ${item.title} (${item.url}) ===`);
+      sections.push(
+        `=== RINGKASAN PENCARIAN INTERNET: ${item.title} (${item.url}) ===\n${item.snippet}`
+      );
     }
   }
 
   return {
-    contextText: sections.join("\n\n").slice(0, 8000),
-    sources,
+    contextText: sections.join("\n\n").slice(0, 12000),
+    sources: sources.slice(0, 4),
   };
 };
