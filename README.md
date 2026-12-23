@@ -90,43 +90,32 @@ Frontend (Web)
 ## 🖥️ Teknologi yang Digunakan
 
 ### Frontend
-- React
-- Vite
-- Lottie-react
-- Web Speech API
+- React + TypeScript + Vite
+- Tailwind CSS & shadcn/ui
+- Avatar Interaktif (`NayaAvatar`)
+- ElevenLabs Conversational AI (`@elevenlabs/react`)
 
-### Backend
-- Python FastAPI
-- WebSocket
-- CSV-based Knowledge Base
-
-### AI
-- LLM (Cloud / Local)
-- System Prompt khusus Dinas Pariwisata
+### Backend (Vercel Serverless Functions)
+- `api/chat.ts` — Streaming chat via Google Gemini (`gemini-2.5-flash`)
+- `api/history.ts` — Manajemen riwayat percakapan per `session_id`
+- Neon Serverless PostgreSQL (`@neondatabase/serverless`)
 
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
 
-### 1️⃣ Backend
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload
-````
-
-### 2️⃣ Frontend
+1. Salin `.env.example` menjadi `.env` dan isi variabel yang diperlukan (`GEMINI_API_KEY`, `DATABASE_URL`, `VITE_ELEVENLABS_AGENT_ID`).
+2. Install dependencies & jalankan:
 
 ```bash
-cd frontend
 npm install
-npm run dev
+npx vercel dev
 ```
 
-Akses aplikasi di:
+Atau build untuk produksi:
 
-```
-http://localhost:5173
+```bash
+npm run build
 ```
 
 ---

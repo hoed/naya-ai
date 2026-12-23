@@ -1,68 +1,58 @@
-import { neon } from '@neondatabase/serverless';
+const SESSION_STORAGE_KEY = "aisa_session_id";
 
-const DATABASE_URL = import.meta.env.VITE_DATABASE_URL;
-const isValidUrl = (url: string) => {
-    try {
-        new URL(url);
-        return true;
-    } catch {
-        return false;
-    }
+export const getSessionId = (): string => {
+  if (typeof window === "undefined") return "default";
+  let sessionId = window.localStorage.getItem(SESSION_STORAGE_KEY);
+  if (!sessionId) {
+    sessionId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+  }
+  return sessionId;
 };
 
-const sql = isValidUrl(DATABASE_URL) ? neon(DATABASE_URL) : null;
+export interface DbMessage {
+  id: number | string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
 
-
-const ensureTable = async () => {
-    if (!sql) {
-        console.warn('Database SQL client not initialized. Check VITE_DATABASE_URL.');
-        return;
-    }
-    try {
-        await sql`
-      CREATE TABLE IF NOT EXISTS chat_history (
-        id SERIAL PRIMARY KEY,
-        role TEXT NOT NULL,
-        content TEXT NOT NULL,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-      )
-    `;
-    } catch (error) {
-        console.error('Failed to create table:', error);
-    }
+export const saveMessage = async (role: "user" | "assistant", content: string) => {
+  try {
+    const sessionId = getSessionId();
+    await fetch("/api/history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, role, content }),
+    });
+  } catch (error) {
+    console.error("Failed to save message:", error);
+  }
 };
 
-export const saveMessage = async (role: string, content: string) => {
-    if (!sql) return;
-    try {
-        await ensureTable();
-        await sql`
-      INSERT INTO chat_history (role, content)
-      VALUES (${role}, ${content})
-    `;
-    } catch (error) {
-        console.error('Database error in saveMessage:', error);
-    }
-};
-
-export const getHistory = async () => {
-    if (!sql) return [];
-    try {
-        await ensureTable();
-        const result = await sql`SELECT * FROM chat_history ORDER BY created_at ASC LIMIT 50`;
-        return result;
-    } catch (error) {
-        // If table still doesn't exist or other error
-        console.warn('Database connection warning (getHistory):', error);
-        return [];
-    }
+export const getHistory = async (): Promise<DbMessage[]> => {
+  try {
+    const sessionId = getSessionId();
+    const res = await fetch(`/api/history?sessionId=${encodeURIComponent(sessionId)}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.messages) ? data.messages : [];
+  } catch (error) {
+    console.warn("Failed to load chat history:", error);
+    return [];
+  }
 };
 
 export const clearHistory = async () => {
-    if (!sql) return;
-    try {
-        await sql`DELETE FROM chat_history`;
-    } catch (error) {
-        console.error('Database error in clearHistory:', error);
-    }
+  try {
+    const sessionId = getSessionId();
+    await fetch(`/api/history?sessionId=${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
+    });
+  } catch (error) {
+    console.error("Failed to clear history:", error);
+  }
 };

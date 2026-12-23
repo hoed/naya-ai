@@ -1,11 +1,9 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Message } from "@/components/ChatBox";
 import { useConversation } from "@elevenlabs/react";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { saveMessage, getHistory, clearHistory as dbClearHistory } from "@/lib/db";
+import { saveMessage, getHistory, clearHistory as dbClearHistory, getSessionId } from "@/lib/db";
 
 const AGENT_ID = import.meta.env.VITE_ELEVENLABS_AGENT_ID;
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 
 const SIDOARJO_TOURISM_PROMPT = `Kamu adalah AISA, asisten virtual dari Pemerintah Kabupaten Sidoarjo. 
 
@@ -40,19 +38,22 @@ interface UseNayaChatReturn {
   startConversation: () => Promise<void>;
   stopConversation: () => Promise<void>;
   clearMessages: () => void;
+  setVoiceMuted: (muted: boolean) => void;
 }
 
 export const useNayaChat = (): UseNayaChatReturn => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const messagesRef = useRef<Message[]>([]);
+  const isMutedRef = useRef(false);
 
-  // Initialize Gemini
-  const genAI = new GoogleGenerativeAI(GEMINI_API_KEY || "");
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   // Voice Conversation (ElevenLabs)
   const conversation = useConversation({
     onMessage: (message) => {
-      console.log("ElevenLabs Message:", message);
       if (message.source === "ai" || message.source === "user") {
         const newMessage: Message = {
           id: `el-${Date.now()}-${Math.random()}`,
@@ -62,11 +63,11 @@ export const useNayaChat = (): UseNayaChatReturn => {
         };
 
         setMessages((prev) => {
-          // Check for duplication with recent Gemini/UI manual messages
-          const isDuplicate = prev.some(m =>
-            m.content === newMessage.content &&
-            m.role === newMessage.role &&
-            (Math.abs(Date.now() - m.timestamp.getTime()) < 3000)
+          const isDuplicate = prev.some(
+            (m) =>
+              m.content === newMessage.content &&
+              m.role === newMessage.role &&
+              Math.abs(Date.now() - m.timestamp.getTime()) < 3000
           );
           if (isDuplicate) return prev;
           return [...prev, newMessage];
@@ -80,32 +81,49 @@ export const useNayaChat = (): UseNayaChatReturn => {
       setIsLoading(false);
     },
     onConnect: () => {
-      console.log("Connected to ElevenLabs");
       setIsLoading(false);
+      if (isMutedRef.current) {
+        conversation.setVolume({ volume: 0 });
+      }
     },
     onDisconnect: () => {
-      console.log("Disconnected from ElevenLabs");
       setIsLoading(false);
     },
   });
 
-  // Load history from Neon DB on mount
+  // Load session history on mount
   useEffect(() => {
     const loadHistory = async () => {
       const history = await getHistory();
-      if (history && history.length > 0) {
-        setMessages(history.map((h: any) => ({
-          id: `hist-${h.id}`,
-          role: h.role,
-          content: h.content,
-          timestamp: new Date(h.created_at)
-        })));
+      if (history.length > 0) {
+        setMessages(
+          history.map((h) => ({
+            id: `hist-${h.id}`,
+            role: h.role,
+            content: h.content,
+            timestamp: new Date(h.created_at),
+          }))
+        );
       }
     };
     loadHistory();
   }, []);
 
+  const setVoiceMuted = useCallback(
+    (muted: boolean) => {
+      isMutedRef.current = muted;
+      if (conversation.status === "connected") {
+        conversation.setVolume({ volume: muted ? 0 : 1 });
+      }
+    },
+    [conversation]
+  );
+
   const startConversation = useCallback(async () => {
+    if (!AGENT_ID) {
+      console.error("ElevenLabs Agent ID missing");
+      return;
+    }
     setIsLoading(true);
     try {
       await conversation.startSession({
@@ -119,7 +137,7 @@ export const useNayaChat = (): UseNayaChatReturn => {
               },
             },
           },
-        }
+        },
       });
     } catch (error) {
       console.error("Failed to start ElevenLabs session:", error);
@@ -131,9 +149,14 @@ export const useNayaChat = (): UseNayaChatReturn => {
     await conversation.endSession();
   }, [conversation]);
 
-  // Chat Conversation (Gemini)
+  // Chat Conversation via backend API (/api/chat)
   const sendMessage = useCallback(async (text: string): Promise<string> => {
     if (!text.trim()) return "";
+
+    const historySnapshot = messagesRef.current.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -142,72 +165,81 @@ export const useNayaChat = (): UseNayaChatReturn => {
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    const assistantId = `assistant-${Date.now()}`;
+    setMessages((prev) => [
+      ...prev,
+      userMessage,
+      {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+        timestamp: new Date(),
+      },
+    ]);
     setIsLoading(true);
-    saveMessage("user", text).catch(console.error);
 
     try {
-      if (!GEMINI_API_KEY) {
-        throw new Error("Gemini API Key missing");
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: getSessionId(),
+          message: text,
+          history: historySnapshot,
+        }),
+      });
+
+      if (!response.ok) {
+        let errDetail = `HTTP ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error) errDetail = errJson.error;
+        } catch {
+          // ignore JSON parse failure
+        }
+        throw new Error(errDetail);
       }
 
-      const model = genAI.getGenerativeModel({
-        model: "gemini-2.5-flash",
-        systemInstruction: SIDOARJO_TOURISM_PROMPT,
-      });
+      if (!response.body) {
+        throw new Error("Response stream unavailable");
+      }
 
-
-
-      // Prepare history for Gemini
-      const chatHistory = messages.map(m => ({
-        role: m.role === "user" ? "user" : "model",
-        parts: [{ text: m.content }],
-      }));
-
-      const chat = model.startChat({
-        history: chatHistory,
-      });
-
-      const assistantId = `assistant-${Date.now()}`;
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: assistantId,
-          role: "assistant",
-          content: "",
-          timestamp: new Date(),
-        },
-      ]);
-
-      const result = await chat.sendMessageStream(text);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
       let assistantContent = "";
 
-      for await (const chunk of result.stream) {
-        const chunkText = chunk.text();
-        assistantContent += chunkText;
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId ? { ...m, content: assistantContent } : m
-          )
-        );
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunkText = decoder.decode(value, { stream: true });
+        if (chunkText) {
+          assistantContent += chunkText;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, content: assistantContent } : m
+            )
+          );
+        }
       }
 
-      saveMessage("assistant", assistantContent).catch(console.error);
       return assistantContent;
     } catch (error: any) {
-      console.error("Gemini Chat Error:", error);
+      console.error("Chat Error:", error);
       const errorMessage: Message = {
         id: `error-${Date.now()}`,
         role: "assistant",
         content: `Maaf, terjadi kesalahan saat memproses chat (${error.message}).`,
         timestamp: new Date(),
       };
-      setMessages((prev) => [...prev.filter(m => m.content !== ""), errorMessage]);
+      setMessages((prev) => [
+        ...prev.filter((m) => m.id !== assistantId),
+        errorMessage,
+      ]);
       return "";
     } finally {
       setIsLoading(false);
     }
-  }, [messages, genAI]);
+  }, []);
 
   const clearMessages = useCallback(() => {
     setMessages([]);
@@ -221,6 +253,7 @@ export const useNayaChat = (): UseNayaChatReturn => {
     sendMessage,
     startConversation,
     stopConversation,
-    clearMessages
+    clearMessages,
+    setVoiceMuted,
   };
 };

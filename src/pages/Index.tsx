@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import NayaAvatar, { AvatarState } from "@/components/NayaAvatar";
 import ChatBox from "@/components/ChatBox";
 import VoiceControl from "@/components/VoiceControl";
@@ -19,8 +19,31 @@ const Index = () => {
     sendMessage,
     startConversation,
     stopConversation,
-    clearMessages
+    clearMessages,
+    setVoiceMuted
   } = useNayaChat();
+
+  const bulbs = useMemo(
+    () =>
+      Array.from({ length: 8 }, (_, i) => ({
+        size: Math.random() * 100 + 50,
+        top: Math.random() * 100,
+        left: Math.random() * 100,
+        delay: i * 1.2,
+      })),
+    []
+  );
+
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        size: Math.random() * 4 + 2,
+        top: Math.random() * 100,
+        left: Math.random() * 100,
+        delay: i * 0.8,
+      })),
+    []
+  );
 
   // Update avatar state based on listening/processing
   useEffect(() => {
@@ -41,10 +64,12 @@ const Index = () => {
   };
 
   const toggleMute = () => {
+    const nextMuted = !isMuted;
     if (audioRef.current) {
-      audioRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
+      audioRef.current.muted = nextMuted;
     }
+    setVoiceMuted(nextMuted);
+    setIsMuted(nextMuted);
   };
 
   const handleListeningChange = (active: boolean) => {
@@ -79,32 +104,32 @@ const Index = () => {
         <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-accent/5 blur-[120px] animate-pulse" style={{ animationDelay: '3s' }} />
 
         {/* Light Bulbs / Glowing Orbs */}
-        {[...Array(8)].map((_, i) => (
+        {bulbs.map((bulb, i) => (
           <div
             key={`bulb-${i}`}
             className="absolute rounded-full bg-primary animate-[bulb-glow_6s_infinite] shadow-[0_0_50px_rgba(20,184,166,0.3)]"
             style={{
-              width: `${Math.random() * 100 + 50}px`,
-              height: `${Math.random() * 100 + 50}px`,
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              animationDelay: `${i * 1.2}s`,
+              width: `${bulb.size}px`,
+              height: `${bulb.size}px`,
+              top: `${bulb.top}%`,
+              left: `${bulb.left}%`,
+              animationDelay: `${bulb.delay}s`,
               opacity: 0.1
             }}
           />
         ))}
 
         {/* Elegant Particles */}
-        {[...Array(12)].map((_, i) => (
+        {particles.map((particle, i) => (
           <div
             key={`particle-${i}`}
             className="absolute rounded-full bg-white animate-[float-particle_10s_infinite]"
             style={{
-              width: `${Math.random() * 4 + 2}px`,
-              height: `${Math.random() * 4 + 2}px`,
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              animationDelay: `${i * 0.8}s`,
+              width: `${particle.size}px`,
+              height: `${particle.size}px`,
+              top: `${particle.top}%`,
+              left: `${particle.left}%`,
+              animationDelay: `${particle.delay}s`,
               opacity: 0.1,
               filter: 'blur(1px)'
             }}
@@ -199,6 +224,8 @@ const Index = () => {
               onListeningChange={handleListeningChange}
               isProcessing={isLoading}
               externalIsListening={isListening}
+              isMuted={isMuted}
+              onToggleMute={toggleMute}
             />
           </div>
         </div>

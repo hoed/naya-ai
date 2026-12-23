@@ -14,13 +14,11 @@ interface ChatBoxProps {
 }
 
 const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
 
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString("id-ID", {
@@ -30,7 +28,7 @@ const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
   };
 
   return (
-    <ScrollArea className="h-full w-full" ref={scrollRef}>
+    <ScrollArea className="h-full w-full">
       <div className="flex flex-col gap-4 p-4">
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -98,6 +96,7 @@ const ChatBox = ({ messages, isLoading }: ChatBoxProps) => {
             </div>
           </div>
         )}
+        <div ref={bottomRef} />
       </div>
     </ScrollArea>
   );

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mic, MicOff, Send, Volume2, VolumeX } from "lucide-react";
@@ -9,6 +9,8 @@ interface VoiceControlProps {
   onListeningChange: (isListening: boolean) => void;
   isProcessing?: boolean;
   externalIsListening?: boolean;
+  isMuted?: boolean;
+  onToggleMute?: () => void;
 }
 
 const VoiceControl = ({
@@ -16,12 +18,19 @@ const VoiceControl = ({
   onListeningChange,
   isProcessing,
   externalIsListening = false,
+  isMuted = false,
+  onToggleMute,
 }: VoiceControlProps) => {
   const [inputText, setInputText] = useState("");
-  const [isSpeechEnabled, setIsSpeechEnabled] = useState(true);
   const { toast } = useToast();
 
   const isListening = externalIsListening;
+  const isSpeechEnabled = !isMuted;
+
+  const waveHeights = useMemo(
+    () => Array.from({ length: 5 }, () => 12 + Math.random() * 12),
+    []
+  );
 
   const toggleListening = () => {
     if (isListening) {
@@ -55,9 +64,10 @@ const VoiceControl = ({
       {/* Voice toggle */}
       <div className="flex justify-center">
         <Button
+          type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setIsSpeechEnabled(!isSpeechEnabled)}
+          onClick={onToggleMute}
           className="text-xs text-muted-foreground hover:text-foreground"
         >
           {isSpeechEnabled ? (
@@ -114,13 +124,13 @@ const VoiceControl = ({
       {isListening && (
         <div className="flex items-center justify-center gap-2 animate-fade-in">
           <div className="flex items-center gap-1">
-            {[...Array(5)].map((_, i) => (
+            {waveHeights.map((height, i) => (
               <div
                 key={i}
                 className="h-4 w-1 rounded-full bg-destructive animate-pulse"
                 style={{
                   animationDelay: `${i * 100}ms`,
-                  height: `${12 + Math.random() * 12}px`,
+                  height: `${height}px`,
                 }}
               />
             ))}
@@ -133,4 +143,3 @@ const VoiceControl = ({
 };
 
 export default VoiceControl;
-
