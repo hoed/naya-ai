@@ -178,7 +178,7 @@ const Index = () => {
             </div>
             <div>
               <h1 className="text-lg font-bold tracking-tight text-foreground group-hover:text-primary transition-colors">AISA</h1>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Sidoarjo Tourism AI</p>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">DPC HPI Sidoarjo Tourism Agent</p>
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { saveMessage } from "./_lib/db.js";
-import { SIDOARJO_TOURISM_PROMPT } from "./_lib/prompt.js";
+import { getHpiWebsiteKnowledge } from "./_lib/hpiKnowledge.js";
+import { buildSystemPrompt } from "./_lib/prompt.js";
 
 interface HistoryItem {
   role: "user" | "assistant";
@@ -32,10 +33,11 @@ export default async function handler(req: any, res: any) {
   );
 
   try {
+    const liveHpiKnowledge = await getHpiWebsiteKnowledge();
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
       model: "gemini-2.5-flash",
-      systemInstruction: SIDOARJO_TOURISM_PROMPT,
+      systemInstruction: buildSystemPrompt(liveHpiKnowledge),
     });
 
     const sanitizedHistory = Array.isArray(history)

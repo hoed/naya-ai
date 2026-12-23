@@ -1,0 +1,309 @@
+{
+  "dataset": "Sejarah Kabupaten Sidoarjo (1019 M – sekarang)",
+  "description": "Kumpulan data kronologis peristiwa sejarah wilayah yang kini menjadi Kabupaten Sidoarjo, Jawa Timur, Indonesia, disusun per entri untuk kebutuhan training/RAG chatbot. Setiap entri memuat periode/tahun, era, judul, ringkasan, tag, dan catatan tingkat kepastian tanggal bila sumber berbeda pendapat.",
+  "catatan_umum": "Tanggal untuk peristiwa sebelum abad ke-19 berasal dari prasasti dan historiografi yang sering berbeda antar sumber (selisih beberapa tahun adalah wajar). Field 'kepastian' menandai: tinggi = tanggal tercatat jelas di prasasti/dokumen resmi; sedang = diperkirakan dari beberapa sumber yang sedikit berbeda; rendah = estimasi kasar.",
+  "entri": [
+    {
+      "id": 1,
+      "tahun": "1019",
+      "era": "Kerajaan Kahuripan",
+      "judul": "Airlangga mendirikan Kerajaan Kahuripan",
+      "ringkasan": "Airlangga, putra Udayana dari Bali, direstui para pendeta Siwa, Buddha, dan Mahabrahmana naik takhta dan mendirikan Kerajaan Kahuripan sebagai kelanjutan Kerajaan Medang (Mataram Kuno periode Jawa Timur) yang runtuh akibat serangan Wurawari pada 1016. Ibu kota awal berada di Watan Mas.",
+      "lokasi": "Watan Mas (kini area Ngoro, Mojokerto), wilayah Kahuripan di sekitar Sidoarjo",
+      "tags": ["kerajaan", "kahuripan", "airlangga", "awal-mula"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 2,
+      "tahun": "1025",
+      "era": "Kerajaan Kahuripan",
+      "judul": "Kahuripan menguat seiring melemahnya Sriwijaya",
+      "ringkasan": "Pengaruh dan kekuatan Kerajaan Kahuripan di bawah Airlangga meningkat, bersamaan dengan mulai menurunnya dominasi Kerajaan Sriwijaya di Nusantara.",
+      "tags": ["kahuripan", "airlangga", "geopolitik"],
+      "kepastian": "rendah"
+    },
+    {
+      "id": 3,
+      "tahun": "1031",
+      "era": "Kerajaan Kahuripan",
+      "judul": "Ibu kota lama Watan Mas dihancurkan",
+      "ringkasan": "Ibu kota Watan Mas direbut dan dihancurkan oleh Ratu Dyah Tulodong dari Kerajaan Lodoyong (kini sekitar Tulungagung), memaksa pemindahan pusat pemerintahan.",
+      "tags": ["kahuripan", "konflik"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 4,
+      "tahun": "1032",
+      "era": "Kerajaan Kahuripan",
+      "judul": "Kota Kahuripan didirikan sebagai ibu kota baru",
+      "ringkasan": "Menurut Prasasti Terep, Airlangga mendirikan kota Kahuripan (kahuripan i bhumi janggala) sebagai ibu kota baru, di wilayah yang kini menjadi bagian Kabupaten Sidoarjo.",
+      "tags": ["kahuripan", "prasasti-terep", "ibu-kota"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 5,
+      "tahun": "1037",
+      "era": "Kerajaan Kahuripan",
+      "judul": "Prasasti Kamalagyan diterbitkan",
+      "ringkasan": "Airlangga menerbitkan Prasasti Kamalagyan, salah satu bukti pembangunan infrastruktur air (bendungan/tanggul) di aliran Sungai Brantas pada masa pemerintahannya.",
+      "tags": ["prasasti", "infrastruktur", "sungai-brantas"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 6,
+      "tahun": "1042-1045",
+      "era": "Peralihan Kahuripan ke Janggala & Panjalu",
+      "judul": "Airlangga membagi kerajaan menjadi Janggala dan Panjalu (Kediri)",
+      "ringkasan": "Untuk menghindari perang saudara perebutan takhta antara putranya Mapanji Garasakan dan keponakannya Sri Samarawijaya, Airlangga—atas saran Mpu Bharada—membagi Kahuripan menjadi dua: Kerajaan Janggala di timur (ibu kota Kahuripan, diberikan ke Mapanji Garasakan) dan Kerajaan Panjalu/Kediri di barat (ibu kota Daha, diberikan ke Sri Samarawijaya). Airlangga sendiri turun takhta dan menjadi petapa bergelar Resi Gentayu. Sumber berbeda menyebut tahun pembagian ini 1042 atau 1045.",
+      "lokasi": "Wilayah Janggala mencakup area yang kini Surabaya, Sidoarjo, hingga Pasuruan",
+      "tags": ["janggala", "panjalu", "kediri", "airlangga", "pembagian-kerajaan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 7,
+      "tahun": "1044",
+      "era": "Kerajaan Janggala",
+      "judul": "Prasasti Turun Hyang mencatat perang saudara",
+      "ringkasan": "Prasasti Turun Hyang yang diterbitkan Kerajaan Janggala mencatat adanya perang saudara berkelanjutan antara Janggala dan Panjalu sepeninggal Airlangga.",
+      "tags": ["prasasti", "konflik", "janggala", "panjalu"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 8,
+      "tahun": "1049-1052",
+      "era": "Kerajaan Janggala",
+      "judul": "Sri Maharaja Garasakan sempat menyatukan Janggala-Panjalu",
+      "ringkasan": "Untuk periode singkat, Sri Maharaja Garasakan memerintah gabungan wilayah Janggala-Panjalu sebelum kembali terpecah.",
+      "tags": ["janggala", "panjalu", "penyatuan"],
+      "kepastian": "rendah"
+    },
+    {
+      "id": 9,
+      "tahun": "1104",
+      "era": "Kerajaan Janggala",
+      "judul": "Prasasti Sirah Keting mencatat kekalahan Janggala",
+      "ringkasan": "Prasasti ini mencatat salah satu kekalahan Janggala dalam rangkaian peperangan melawan Panjalu/Kediri.",
+      "tags": ["prasasti", "janggala", "konflik"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 10,
+      "tahun": "1135",
+      "era": "Akhir Kerajaan Janggala",
+      "judul": "Janggala ditaklukkan Jayabhaya dari Kediri",
+      "ringkasan": "Berdasarkan Prasasti Ngantang, Sri Jayabhaya, raja Kediri, menaklukkan Janggala dengan semboyan terkenal 'Panjalu Jayati' (Panjalu/Kediri Menang). Sejak saat itu wilayah Janggala—termasuk area Sidoarjo—menjadi bagian dari Kerajaan Kediri. Beberapa sumber menyebut keruntuhan terjadi bertahap sepanjang dekade 1130-an.",
+      "tags": ["janggala", "kediri", "jayabhaya", "prasasti-ngantang", "penaklukan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 11,
+      "tahun": "1135-1159",
+      "era": "Kerajaan Kediri (pasca-Janggala)",
+      "judul": "Masa pemerintahan Jayabhaya, puncak kejayaan Kediri",
+      "ringkasan": "Setelah menyatukan kembali Janggala dan Panjalu, Jayabhaya memerintah Kediri pada masa yang dianggap sebagai puncak kejayaannya, dengan peninggalan seperti Prasasti Hantang (1135), Prasasti Talan (1136), dan Kakawin Bharatayuddha (1157).",
+      "tags": ["kediri", "jayabhaya", "kejayaan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 12,
+      "tahun": "1222",
+      "era": "Akhir Kerajaan Kediri",
+      "judul": "Kediri runtuh, digantikan Singhasari",
+      "ringkasan": "Kerajaan Kediri—yang menaungi bekas wilayah Janggala termasuk Sidoarjo—runtuh akibat serangan Ken Arok, digantikan oleh Kerajaan Singhasari.",
+      "tags": ["kediri", "singhasari", "ken-arok"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 13,
+      "tahun": "abad ke-14 (era Hayam Wuruk, 1350-1389)",
+      "era": "Kerajaan Majapahit",
+      "judul": "Candi Pari dibangun",
+      "ringkasan": "Candi Pari, candi berbahan bata merah yang kini berada di Kecamatan Porong, dibangun pada masa pemerintahan Raja Hayam Wuruk dari Majapahit.",
+      "lokasi": "Candi Pari, Porong, Sidoarjo",
+      "tags": ["majapahit", "candi-pari", "hayam-wuruk", "peninggalan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 14,
+      "tahun": "era Majapahit (tanggal pasti tidak diketahui)",
+      "era": "Kerajaan Majapahit",
+      "judul": "Candi Dermo dibangun",
+      "ringkasan": "Candi Dermo di Wonoayu, berbentuk gapura Garuda Padu Raksa menyerupai gunungan wayang, diperkirakan berasal dari era Majapahit. Catatan tertulis pertama tentang candi ini baru muncul dalam laporan Belanda tahun 1905-1913.",
+      "lokasi": "Candi Dermo, Candinegoro, Wonoayu, Sidoarjo",
+      "tags": ["majapahit", "candi-dermo", "peninggalan"],
+      "kepastian": "rendah"
+    },
+    {
+      "id": 15,
+      "tahun": "1486",
+      "era": "Akhir Kerajaan Majapahit",
+      "judul": "Prasasti Trailokyapuri/Jiyu menyebut gelar 'Wilwatikta-Janggala-Kadiri'",
+      "ringkasan": "Raja Majapahit, Girindrawardhana Dyah Ranawijaya, menyebut dirinya penguasa 'Wilwatikta-Janggala-Kadiri' dalam prasasti ini, menunjukkan nama Janggala masih dipakai secara administratif meski kerajaannya sudah lama berakhir.",
+      "tags": ["majapahit", "prasasti", "janggala"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 16,
+      "tahun": "abad ke-17 - awal abad ke-19",
+      "era": "Masa kolonial awal",
+      "judul": "Wilayah dikenal sebagai Sidokare, bagian Kabupaten Surabaya",
+      "ringkasan": "Pada masa kolonial Hindia Belanda, wilayah ini disebut Sidokare dan menjadi bagian administratif dari Kabupaten Surabaya di bawah VOC lalu pemerintah Hindia Belanda.",
+      "tags": ["kolonial", "sidokare", "surabaya", "voc"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 17,
+      "tahun": "12 November 1825",
+      "era": "Masa kolonial Hindia Belanda",
+      "judul": "Kabupaten Sidokare resmi didirikan",
+      "ringkasan": "Berdasarkan Staatsblad No. 44, Gubernur Jenderal van den Bosch resmi mendirikan Kabupaten Sidokare, memisahkannya dari wilayah Kabupaten Surabaya dan Gresik.",
+      "tags": ["kolonial", "sidokare", "staatsblad", "pembentukan-kabupaten"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 18,
+      "tahun": "28 Mei 1859",
+      "era": "Masa kolonial Hindia Belanda",
+      "judul": "Nama Sidokare diubah menjadi Sidoarjo",
+      "ringkasan": "Nama Kabupaten Sidokare, yang dianggap berkonotasi kurang baik, resmi diubah menjadi Kabupaten Sidoarjo.",
+      "tags": ["kolonial", "perubahan-nama", "sidoarjo"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 19,
+      "tahun": "1859-1862",
+      "era": "Masa kolonial Hindia Belanda",
+      "judul": "Tjokronegoro I, bupati pertama Sidoarjo",
+      "ringkasan": "Tjokronegoro I diangkat sebagai bupati pertama dengan nama resmi Sidoarjo.",
+      "tags": ["bupati", "pemerintahan", "tjokronegoro"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 20,
+      "tahun": "1912-1945",
+      "era": "Masa kolonial Hindia Belanda",
+      "judul": "Masa Adipati Soerjo",
+      "ringkasan": "Adipati Soerjo memimpin Sidoarjo dan dikenal karena kegigihannya melawan pemerintah kolonial Belanda.",
+      "tags": ["bupati", "adipati-soerjo", "perlawanan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 21,
+      "tahun": "8 Maret 1942 - 15 Agustus 1945",
+      "era": "Pendudukan Jepang",
+      "judul": "Sidoarjo di bawah pemerintahan militer Jepang",
+      "ringkasan": "Wilayah delta Sungai Brantas termasuk Sidoarjo berada di bawah kekuasaan pemerintahan militer Jepang, khususnya Angkatan Laut Jepang (Kaigun).",
+      "tags": ["pendudukan-jepang", "kaigun"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 22,
+      "tahun": "1945-1950",
+      "era": "Awal kemerdekaan",
+      "judul": "Achmad Ali, bupati pertama era kemerdekaan",
+      "ringkasan": "Achmad Ali menjadi bupati pertama Sidoarjo di masa kemerdekaan Indonesia.",
+      "tags": ["bupati", "achmad-ali", "kemerdekaan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 23,
+      "tahun": "24 Desember 1946",
+      "era": "Revolusi Nasional Indonesia",
+      "judul": "Belanda menyerang Sidoarjo dari Tulangan",
+      "ringkasan": "Dalam masa Agresi Militer Belanda, pasukan Belanda mulai menyerang wilayah Kabupaten Sidoarjo dari arah Tulangan.",
+      "tags": ["revolusi", "agresi-belanda", "tulangan"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 24,
+      "tahun": "1946-1949",
+      "era": "Revolusi Nasional Indonesia",
+      "judul": "Pusat pemerintahan berpindah-pindah; masa Recomba",
+      "ringkasan": "Saat Belanda menduduki Gedangan (pusat pemerintahan saat itu), pemerintah Indonesia memindahkan pusat pemerintahan Sidoarjo ke Porong lalu ke Jombang. Wilayah berada di bawah pemerintahan pendudukan Belanda (Recomba) yang berusaha membentuk kembali struktur pemerintahan kolonial.",
+      "tags": ["revolusi", "recomba", "gedangan", "porong", "jombang"],
+      "kepastian": "sedang"
+    },
+    {
+      "id": 25,
+      "tahun": "27 Desember 1949",
+      "era": "Pengakuan kedaulatan",
+      "judul": "Belanda menyerahkan kembali pemerintahan ke RI",
+      "ringkasan": "Pemerintahan Sidoarjo dikembalikan sepenuhnya oleh Belanda kepada Pemerintah Republik Indonesia.",
+      "tags": ["kedaulatan", "penyerahan-pemerintahan"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 26,
+      "tahun": "31 Januari 1959",
+      "era": "Indonesia merdeka",
+      "judul": "Tanggal yang diperingati sebagai Hari Jadi Kabupaten Sidoarjo",
+      "ringkasan": "Tanggal ini diperingati secara resmi oleh Pemerintah Kabupaten Sidoarjo sebagai Hari Jadi, meski akar sejarah kabupaten ini jauh lebih tua (merujuk pendirian 1825 pada masa kolonial).",
+      "tags": ["hari-jadi", "pemerintahan-modern"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 27,
+      "tahun": "2000",
+      "era": "Indonesia merdeka",
+      "judul": "Jabatan Wakil Bupati resmi dibentuk",
+      "ringkasan": "Posisi Wakil Bupati Sidoarjo resmi dibentuk, dengan Saiful Ilah menjadi pemegang jabatan pertama.",
+      "tags": ["pemerintahan", "wakil-bupati", "saiful-ilah"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 28,
+      "tahun": "29 Mei 2006",
+      "era": "Indonesia merdeka (era reformasi)",
+      "judul": "Semburan lumpur panas Lapindo dimulai",
+      "ringkasan": "Semburan lumpur panas pertama kali muncul dari lokasi pengeboran gas Sumur Banjar Panji-1 milik PT Lapindo Brantas Inc di Desa Renokenongo, Kecamatan Porong. Semburan terjadi dua hari setelah gempa Yogyakarta (27 Mei 2006) dan terus berlangsung hingga kini, menenggelamkan belasan desa di Kecamatan Porong, Tanggulangin, dan Jabon, memutus jalan tol serta jalur kereta api, dan memaksa relokasi puluhan ribu warga.",
+      "lokasi": "Desa Renokenongo/Siring, Kecamatan Porong, Sidoarjo",
+      "tags": ["lumpur-lapindo", "bencana", "porong", "lingkungan"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 29,
+      "tahun": "2010-2020",
+      "era": "Indonesia merdeka (era reformasi)",
+      "judul": "Dua periode Bupati Saiful Ilah",
+      "ringkasan": "Saiful Ilah menjabat Bupati Sidoarjo selama dua periode berturut-turut, dengan fokus pembangunan infrastruktur, reformasi birokrasi, serta penanganan dampak sosial semburan lumpur Lapindo.",
+      "tags": ["bupati", "saiful-ilah", "infrastruktur"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 30,
+      "tahun": "November 2020",
+      "era": "Indonesia merdeka (era reformasi)",
+      "judul": "Candi Dermo selesai dipugar sepenuhnya",
+      "ringkasan": "Setelah proses restorasi bertahap, Candi Dermo di Wonoayu selesai dipugar 100 persen.",
+      "tags": ["candi-dermo", "restorasi", "pariwisata"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 31,
+      "tahun": "2024",
+      "era": "Indonesia merdeka (era reformasi)",
+      "judul": "Pilkada 2024: Subandi-Mimik Idayana terpilih",
+      "ringkasan": "Pasangan H. Subandi, S.H., M.Kn. dan Hj. Mimik Idayana, S.A.P. memenangkan Pilkada Kabupaten Sidoarjo untuk masa jabatan 2025-2030.",
+      "tags": ["pilkada", "bupati", "subandi", "mimik-idayana"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 32,
+      "tahun": "20 Februari 2025",
+      "era": "Indonesia merdeka (era reformasi)",
+      "judul": "Pelantikan Bupati dan Wakil Bupati periode 2025-2030",
+      "ringkasan": "H. Subandi dilantik sebagai Bupati dan Hj. Mimik Idayana sebagai Wakil Bupati Sidoarjo untuk masa jabatan lima tahun (2025-2030).",
+      "tags": ["pelantikan", "bupati", "subandi", "mimik-idayana"],
+      "kepastian": "tinggi"
+    },
+    {
+      "id": 33,
+      "tahun": "2026 (berlangsung)",
+      "era": "Masa kini",
+      "judul": "Fokus penanganan banjir dan pengembangan pariwisata",
+      "ringkasan": "Pemerintah Kabupaten Sidoarjo di bawah Bupati Subandi dan Wakil Bupati Mimik Idayana aktif menangani banjir/genangan musiman (termasuk usulan pembangunan embung di tiap kecamatan), sembari terus mengembangkan sektor pariwisata seperti kawasan Lumpur Lapindo, Kampung Batik Jetis, dan Pulau Sarinah.",
+      "tags": ["banjir", "pariwisata", "pemerintahan-terkini"],
+      "kepastian": "tinggi"
+    }
+  ]
+}
