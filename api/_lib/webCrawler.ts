@@ -1,5 +1,5 @@
 const CRAWL_TIMEOUT_MS = 6500;
-const MAX_PAGE_CHARS = 3800;
+const MAX_PAGE_CHARS = 1500;
 
 const GREETING_REGEX =
   /^(halo|hai|hi|hello|hey|p|tes|test|selamat\s+(pagi|siang|sore|malam)|assalamualaikum|terima\s*kasih|makasih|thanks|ok|oke|siap)[!.,?\s]*$/i;
@@ -300,9 +300,9 @@ export const searchAndCrawlWeb = async (
     return { contextText: "", sources: [] };
   }
 
-  // Actively crawl top 3 result pages in parallel for full content
+  // Actively crawl top 2 result pages in parallel for concise full content
   const crawledPages = await Promise.allSettled(
-    topItems.slice(0, 3).map((item) => crawlUrl(item.url))
+    topItems.slice(0, 2).map((item) => crawlUrl(item.url))
   );
 
   const sections: string[] = [];
@@ -325,7 +325,7 @@ export const searchAndCrawlWeb = async (
   }
 
   return {
-    contextText: sections.join("\n\n").slice(0, 12000),
-    sources: sources.slice(0, 4),
+    contextText: sections.join("\n\n").slice(0, 4500),
+    sources: sources.slice(0, 2),
   };
 };

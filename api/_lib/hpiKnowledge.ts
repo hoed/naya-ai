@@ -1,7 +1,7 @@
 const HPI_BASE_URL = "https://www.hpisidoarjo.web.id";
 const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes so website updates appear quickly
 const FETCH_TIMEOUT_MS = 6000;
-const MAX_TOTAL_CHARS = 24000;
+const MAX_TOTAL_CHARS = 8000;
 
 interface CachedKnowledge {
   content: string;
@@ -111,7 +111,7 @@ const extractInternalLinks = (html: string): string[] => {
     }
   }
 
-  return Array.from(links).slice(0, 10);
+  return Array.from(links).slice(0, 6);
 };
 
 export const getHpiWebsiteKnowledge = async (): Promise<string> => {

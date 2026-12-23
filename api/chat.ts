@@ -84,12 +84,17 @@ export default async function handler(req: any, res: any) {
               typeof m.content === "string" &&
               m.content.trim().length > 0
           )
-          .slice(-30)
+          .slice(-10)
           .map((m) => ({
             role: m.role === "user" ? "user" : "model",
             parts: [{ text: m.content }],
           }))
       : [];
+
+    const generationConfig = {
+      maxOutputTokens: 450,
+      temperature: 0.7,
+    };
 
     let result: any;
 
@@ -98,6 +103,7 @@ export default async function handler(req: any, res: any) {
       const groundedModel = genAI.getGenerativeModel({
         model: "gemini-2.5-flash",
         systemInstruction,
+        generationConfig,
         tools: [{ googleSearch: {} }] as any,
       });
       const chat = groundedModel.startChat({ history: sanitizedHistory });
@@ -110,6 +116,7 @@ export default async function handler(req: any, res: any) {
       const standardModel = genAI.getGenerativeModel({
         model: "gemini-2.5-flash",
         systemInstruction,
+        generationConfig,
       });
       const chat = standardModel.startChat({ history: sanitizedHistory });
       result = await chat.sendMessageStream(message);
@@ -142,7 +149,7 @@ export default async function handler(req: any, res: any) {
 
       const missingSources = Array.from(mergedMap.values())
         .filter((s) => !assistantContent.includes(s.url))
-        .slice(0, 4);
+        .slice(0, 2);
 
       if (missingSources.length > 0) {
         const sourceBlock =
