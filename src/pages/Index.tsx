@@ -222,7 +222,7 @@ const Index = () => {
           </div>
 
           {/* Voice & Text Control */}
-          <div className="flex-none border-t border-white/5 bg-white/5 backdrop-blur-md p-2.5 sm:p-4 md:p-6 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+          <div className="flex-none border-t border-white/5 bg-white/5 backdrop-blur-md p-2.5 sm:p-4 md:p-6">
             <VoiceControl
               onSendMessage={handleSendMessage}
               onListeningChange={handleListeningChange}
@@ -236,7 +236,7 @@ const Index = () => {
       </main>
 
       {/* Footer */}
-      <footer className={`relative hidden sm:block flex-none pb-3 text-center transition-all duration-1000 delay-500 ${!hasStarted ? 'opacity-0' : 'opacity-100'}`}>
+      <footer className={`relative flex-none pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-3 text-center transition-all duration-1000 delay-500 ${!hasStarted ? 'opacity-0' : 'opacity-100'}`}>
         <p className="text-[10px] text-muted-foreground font-medium flex items-center justify-center gap-1.5 opacity-60">
           <span>&copy; 2025</span>
           <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />

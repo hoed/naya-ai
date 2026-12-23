@@ -37,7 +37,7 @@ const NayaAvatar = ({ state }: NayaAvatarProps) => {
 
       {/* Avatar Container */}
       <div
-        className={`relative z-10 h-24 w-24 sm:h-36 sm:w-36 md:h-72 md:w-72 lg:h-80 lg:w-80 overflow-hidden rounded-full border-2 sm:border-4 transition-all duration-700 ease-in-out ${getStateClass()}`}
+        className={`relative z-10 h-40 w-40 sm:h-48 sm:w-48 md:h-72 md:w-72 lg:h-80 lg:w-80 overflow-hidden rounded-full border-[3px] sm:border-4 transition-all duration-700 ease-in-out ${getStateClass()}`}
       >
         <img
           src="/images/aisa_avatar.png"
