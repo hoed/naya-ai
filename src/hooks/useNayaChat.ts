@@ -65,6 +65,7 @@ export const useNayaChat = (): UseNayaChatReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const messagesRef = useRef<Message[]>([]);
   const isMutedRef = useRef(false);
+  const liveContextRef = useRef<string>("");
   const typingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -116,9 +117,26 @@ export const useNayaChat = (): UseNayaChatReturn => {
     onConnect: () => {
       setIsLoading(false);
       conversation.setVolume({ volume: isMutedRef.current ? 0 : 1 });
+      if (liveContextRef.current) {
+        try {
+          conversation.sendContextualUpdate(liveContextRef.current);
+        } catch (err) {
+          console.warn("Failed to send contextual update:", err);
+        }
+      }
     },
-    onDisconnect: () => {
+    onDisconnect: (details) => {
       setIsLoading(false);
+      if (details && "reason" in details && details.reason === "error") {
+        console.error("ElevenLabs disconnected with error:", details);
+        toast({
+          variant: "destructive",
+          title: "Sesi Suara Terputus",
+          description:
+            ("message" in details && details.message) ||
+            "Koneksi suara terputus oleh server ElevenLabs.",
+        });
+      }
     },
   });
 
@@ -171,31 +189,18 @@ export const useNayaChat = (): UseNayaChatReturn => {
 
       const liveHpiContext =
         typeof hpiData?.knowledge === "string"
-          ? `\n\n---\n${hpiData.knowledge.slice(0, 6000)}`
+          ? `\n\n---\n${hpiData.knowledge.slice(0, 4000)}`
           : "";
 
-      const overrides = {
-        agent: {
-          prompt: {
-            prompt: `${SIDOARJO_TOURISM_PROMPT}${liveHpiContext}`,
-          },
-        },
-      };
+      // Send context via sendContextualUpdate onConnect instead of overrides.agent.prompt
+      // (ElevenLabs closes the WebSocket after 1-2s if prompt overrides are disabled in dashboard)
+      liveContextRef.current = `${SIDOARJO_TOURISM_PROMPT}${liveHpiContext}`;
 
       const baseConfig = signedUrl
         ? { signedUrl, connectionType: "websocket" as const }
         : { agentId: AGENT_ID, connectionType: "websocket" as const };
 
-      try {
-        await conversation.startSession({
-          ...baseConfig,
-          overrides,
-        });
-      } catch (overrideError) {
-        // Some ElevenLabs agents disable prompt overrides in dashboard; retry without overrides
-        console.warn("Retrying ElevenLabs session without prompt override:", overrideError);
-        await conversation.startSession(baseConfig);
-      }
+      await conversation.startSession(baseConfig);
     } catch (error: any) {
       console.error("Failed to start ElevenLabs session:", error);
       setIsLoading(false);
